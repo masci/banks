@@ -14,6 +14,7 @@ from jinja2 import pass_context
 
 from banks.types import (
     CONTENT_BLOCK_END,
+    TEXT_DOCUMENT_SUFFIXES,
     ContentBlock,
     DocumentFormat,
     InputDocument,
@@ -63,30 +64,12 @@ def _get_document_format_from_url(url: str) -> DocumentFormat:
     # OpenAI supported file types
     # application/pdf
 
-    for fmt in (
-        "pdf",
-        "html",
-        "htm",
-        "xhtml",
-        "css",
-        "txt",
-        "md",
-        "markdown",
-        "rst",
-        "xml",
-        "csv",
-        "rtf",
-        "js",
-        "mjs",
-        "cjs",
-        "javascript",
-        "json",
-    ):
+    for fmt in ("pdf", *TEXT_DOCUMENT_SUFFIXES):
         # Because Claude only supports pdf and text, and Gemini only supports a small subset of text formats,
         # we can default to 'txt' for any text-based format that is not pdf. This allows the data to be sent to the llm
         # in an acceptable format, but the LLM should still be able to understand the content: e.g., html, markdown,
         # xml, etc.
-        if path.endswith(f".{fmt}"):
+        if path.lower().endswith(f".{fmt}"):
             if fmt == "pdf":
                 return cast(DocumentFormat, "pdf")
             return "txt"

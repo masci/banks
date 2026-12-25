@@ -6,6 +6,7 @@ import pytest
 
 from banks import Prompt
 from banks.filters.document import _get_document_format_from_bytes, _get_document_format_from_url, _is_url, document
+from banks.types import InputAudio, InputVideo
 
 
 @pytest.fixture
@@ -147,3 +148,25 @@ def test_document_no_chat_block(tiny_pdf):
     assert len(message.content) == 2
     assert message.content[0].text == "hello world and"  # type: ignore
     assert message.content[1].type == "document"  # type:ignore
+
+
+@pytest.mark.parametrize(
+    "case",
+    [("notes.md", "txt"), ("data.csv", "txt"), ("page.html", "txt"), ("notes.TXT", "txt"), ("report.PDF", "pdf")],
+)
+def test_document_local_suffixes(tmp_path, monkeypatch, jinja_context, unwrap_content_block, case):
+    name, expected = case
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / name).write_bytes(b"x")
+
+    content_block = json.loads(unwrap_content_block(document(jinja_context, name)))
+
+    assert content_block["input_document"]["format"] == expected
+
+
+@pytest.mark.parametrize("model,name", [(InputAudio, "a.MP3"), (InputVideo, "clip.MOV")])
+def test_media_from_path_upper_case_suffix(tmp_path, monkeypatch, model, name):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / name).write_bytes(b"x")
+
+    assert model.from_path(Path(name)).format == name.rsplit(".", 1)[1].lower()

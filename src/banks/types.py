@@ -146,6 +146,25 @@ VideoFormat = Literal["mp4", "mpg", "mov", "avi", "flv", "webm", "wmv", "3gp", "
 # xml, etc.
 # If detecting text types should become desirable, I recommend using something like Google magicka
 DocumentFormat = Literal["pdf", "txt"]
+# File suffixes of text-based documents, all sent as "txt"
+TEXT_DOCUMENT_SUFFIXES = (
+    "html",
+    "htm",
+    "xhtml",
+    "css",
+    "txt",
+    "md",
+    "markdown",
+    "rst",
+    "xml",
+    "csv",
+    "rtf",
+    "js",
+    "mjs",
+    "cjs",
+    "javascript",
+    "json",
+)
 
 
 class InputAudio(BaseModel):
@@ -157,7 +176,7 @@ class InputAudio(BaseModel):
         safe_path = _safe_resolve_path(file_path)
         with open(safe_path, "rb") as audio_file:
             encoded_str = base64.b64encode(audio_file.read()).decode("utf-8")
-            file_format = cast(AudioFormat, file_path.suffix[1:])
+            file_format = cast(AudioFormat, file_path.suffix[1:].lower())
             return cls(data=encoded_str, format=file_format)
 
     @classmethod
@@ -198,7 +217,7 @@ class InputVideo(BaseModel):
         safe_path = _safe_resolve_path(file_path)
         with open(safe_path, "rb") as video_file:
             encoded_str = base64.b64encode(video_file.read()).decode("utf-8")
-            file_format = cast(VideoFormat, file_path.suffix[1:])
+            file_format = cast(VideoFormat, file_path.suffix[1:].lower())
             return cls(data=encoded_str, format=file_format)
 
     @classmethod
@@ -239,7 +258,8 @@ class InputDocument(BaseModel):
         safe_path = _safe_resolve_path(file_path)
         with open(safe_path, "rb") as document_file:
             encoded_str = base64.b64encode(document_file.read()).decode("utf-8")
-            file_format = cast(DocumentFormat, file_path.suffix[1:])
+            suffix = file_path.suffix[1:].lower()
+            file_format = cast(DocumentFormat, "txt" if suffix in TEXT_DOCUMENT_SUFFIXES else suffix)
             return cls(data=encoded_str, format=file_format)
 
     @classmethod

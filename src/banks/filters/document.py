@@ -69,7 +69,7 @@ def _get_document_format_from_url(url: str) -> DocumentFormat:
         # we can default to 'txt' for any text-based format that is not pdf. This allows the data to be sent to the llm
         # in an acceptable format, but the LLM should still be able to understand the content: e.g., html, markdown,
         # xml, etc.
-        if path.lower().endswith(f".{fmt}"):
+        if path.endswith(f".{fmt}"):
             if fmt == "pdf":
                 return cast(DocumentFormat, "pdf")
             return "txt"

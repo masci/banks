@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import base64
+import mimetypes
 import re
 from base64 import b64decode, b64encode
 from binascii import Error as BinasciiError
@@ -259,7 +260,14 @@ class InputDocument(BaseModel):
         with open(safe_path, "rb") as document_file:
             encoded_str = base64.b64encode(document_file.read()).decode("utf-8")
             suffix = file_path.suffix[1:].lower()
-            file_format = cast(DocumentFormat, "txt" if suffix in TEXT_DOCUMENT_SUFFIXES else suffix)
+            if suffix in TEXT_DOCUMENT_SUFFIXES:
+                file_format = cast(DocumentFormat, "txt")
+            else:
+                mime = mimetypes.guess_type(file_path.name)[0]
+                file_format = cast(
+                    DocumentFormat,
+                    "txt" if mime is not None and mime.startswith("text/") else suffix,
+                )
             return cls(data=encoded_str, format=file_format)
 
     @classmethod

@@ -152,7 +152,14 @@ def test_document_no_chat_block(tiny_pdf):
 
 @pytest.mark.parametrize(
     "case",
-    [("notes.md", "txt"), ("data.csv", "txt"), ("page.html", "txt"), ("notes.TXT", "txt"), ("report.PDF", "pdf")],
+    [
+        ("notes.md", "txt"),
+        ("data.csv", "txt"),
+        ("table.tsv", "txt"),
+        ("page.html", "txt"),
+        ("notes.TXT", "txt"),
+        ("report.PDF", "pdf"),
+    ],
 )
 def test_document_local_suffixes(tmp_path, monkeypatch, jinja_context, unwrap_content_block, case):
     name, expected = case

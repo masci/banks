@@ -25,23 +25,23 @@ from .utils import parse_params_from_docstring, python_type_to_jsonschema
 CONTENT_BLOCK_END = "</content_block>"
 
 
-def content_block_start(sentinel: str) -> str:
+def content_block_start(render_sentinel: str) -> str:
     """Return the opening marker the media filters wrap content blocks in.
 
     The sentinel sits after the tag so that removing it from rendered text leaves the plain
     `<content_block>` marker behind, which is what `Prompt.text()` exposes.
     """
-    return f"<content_block>{sentinel}"
+    return f"<content_block>{render_sentinel}"
 
 
 @lru_cache(maxsize=16)
-def _content_block_regex(sentinel: str) -> re.Pattern[str]:
+def _content_block_regex(render_sentinel: str) -> re.Pattern[str]:
     """Build the pattern splitting a rendered message into content blocks and plain text.
 
     The marker carries the render sentinel so that only filter output is parsed as a
     structured block; anything else stays literal text.
     """
-    start = re.escape(content_block_start(sentinel))
+    start = re.escape(content_block_start(render_sentinel))
     end = re.escape(CONTENT_BLOCK_END)
     return re.compile(rf"({start}\{{.*?\}}{end})|((?:(?!{start})[\s\S])+)")
 
@@ -398,18 +398,18 @@ class Tool(BaseModel):
         )
 
 
-def chat_message_from_text(role: str, content: str, sentinel: str | None = None) -> ChatMessage:
+def chat_message_from_text(role: str, content: str, render_sentinel: str | None = None) -> ChatMessage:
     """
     Helper callback.
 
-    Without a `sentinel` no content block is recognized and the whole content is kept as
+    Without a `render_sentinel` no content block is recognized and the whole content is kept as
     text, so that untrusted input can never be turned into a structured block.
     """
     content_blocks: list[ContentBlock] = []
-    block_start = content_block_start(sentinel) if sentinel else ""
+    block_start = content_block_start(render_sentinel) if render_sentinel else ""
 
     # Find all content block matches
-    matches = _content_block_regex(sentinel).finditer(content) if sentinel else []
+    matches = _content_block_regex(render_sentinel).finditer(content) if render_sentinel else []
     for match in matches:
         if match.group(1):
             # content block match

@@ -72,9 +72,9 @@ class ChatExtension(Extension):
         """
         Helper callback.
         """
-        sentinel = sentinel_from_context(context)
-        cm = chat_message_from_text(role=role, content=caller(), sentinel=sentinel)
+        render_sentinel = sentinel_from_context(context)
+        cm = chat_message_from_text(role=role, content=caller(), render_sentinel=render_sentinel)
         # The sentinel marks this line as coming from a `chat` tag, so that template data
         # rendering to a JSON message can't pick its own role. `model_dump_json` escapes
         # newlines, so the content can't break out onto a line of its own either.
-        return sentinel + cm.model_dump_json(exclude_none=True) + "\n"
+        return render_sentinel + cm.model_dump_json(exclude_none=True) + "\n"

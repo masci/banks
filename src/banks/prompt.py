@@ -155,19 +155,19 @@ class Prompt(BasePrompt):
             rendered = self._template.render(data)
             self._render_cache.set(data, rendered)
 
-        sentinel = self.defaults[SENTINEL_VAR]
+        render_sentinel = self.defaults[SENTINEL_VAR]
 
         messages: list[ChatMessage] = []
         for line in rendered.strip().split("\n"):
             # Indentation is matched past rather than rejected, since the JSON parser used to
             # tolerate it and a `chat` tag can sit inside an indented block.
             stripped = line.lstrip()
-            if not stripped.startswith(sentinel):
+            if not stripped.startswith(render_sentinel):
                 # Only the `chat` extension can emit messages: an unmarked line is template
                 # data, and parsing it would let it choose its own role.
                 continue
             try:
-                messages.append(ChatMessage.model_validate_json(stripped.removeprefix(sentinel)))
+                messages.append(ChatMessage.model_validate_json(stripped.removeprefix(render_sentinel)))
             except ValidationError:
                 # Ignore lines that are not a message
                 pass
@@ -175,7 +175,7 @@ class Prompt(BasePrompt):
         if not messages:
             # fallback, if there was no {% chat %} block in the template,
             # try to build a list of messages for the role "user"
-            messages.append(chat_message_from_text(role="user", content=rendered, sentinel=sentinel))
+            messages.append(chat_message_from_text(role="user", content=rendered, render_sentinel=render_sentinel))
 
         return messages
 

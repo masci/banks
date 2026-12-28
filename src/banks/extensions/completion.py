@@ -191,7 +191,7 @@ class CompletionExtension(Extension):
         choices = cast(list[Choices], response.choices)
         return choices[0].message.content
 
-    def _body_to_messages(self, body: str, sentinel: str) -> tuple[list[ChatMessage], list[Tool]]:
+    def _body_to_messages(self, body: str, render_sentinel: str) -> tuple[list[ChatMessage], list[Tool]]:
         """Converts each line in the body of a block into a chat message.
 
         Only lines marked with the render sentinel are parsed: they are the ones the `chat`
@@ -205,9 +205,9 @@ class CompletionExtension(Extension):
             # Templates commonly indent the tags and filters inside a completion block, and
             # only block tags get their indentation trimmed, so match past any leading space.
             stripped = line.lstrip()
-            if not stripped.startswith(sentinel):
+            if not stripped.startswith(render_sentinel):
                 continue
-            payload = stripped.removeprefix(sentinel)
+            payload = stripped.removeprefix(render_sentinel)
             try:
                 # Try to parse a chat message
                 messages.append(ChatMessage.model_validate_json(payload))

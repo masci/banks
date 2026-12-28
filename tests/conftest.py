@@ -1,3 +1,4 @@
+from functools import cache
 from pathlib import Path
 
 import pytest
@@ -8,11 +9,14 @@ from banks.types import CONTENT_BLOCK_END, content_block_start
 from banks.utils import SENTINEL_VAR
 
 
+@cache
 def is_redis_available():
     try:
-        redis.Redis(host="localhost", port=6379).ping()
+        # Keep the connect timeout short: on Windows, connections to a closed local port
+        # can otherwise block for many seconds for each test marked as requiring Redis.
+        redis.Redis(host="localhost", port=6379, socket_connect_timeout=0.5, socket_timeout=0.5).ping()
         return True
-    except redis.ConnectionError:
+    except (redis.ConnectionError, redis.TimeoutError):
         return False
 
 

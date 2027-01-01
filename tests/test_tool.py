@@ -56,3 +56,20 @@ def test_tool_with_defaults(jinja_context, sentinel):
         },
         "import_path": "tests.test_tool.test_tool_with_defaults.<locals>.my_tool_function",
     }
+
+
+def test_from_callable_with_postponed_annotations():
+    namespace: dict = {}
+    source = """
+from __future__ import annotations
+
+def get_weather(city: str, days: int = 1) -> str:
+    return city
+"""
+    exec(compile(source, "<postponed>", "exec"), namespace)  # noqa: S102
+
+    tool = Tool.from_callable(namespace["get_weather"])
+
+    assert tool.function.parameters.properties["city"].type == "string"
+    assert tool.function.parameters.properties["days"].type == "integer"
+    assert tool.function.parameters.required == ["city"]

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import mimetypes
 import re
 from base64 import b64decode, b64encode
@@ -12,7 +13,7 @@ from enum import Enum
 from functools import lru_cache
 from inspect import Parameter, getdoc, signature
 from pathlib import Path
-from typing import Callable, Literal, Union, cast
+from typing import Callable, Literal, Union, cast, get_type_hints
 
 import filetype  # type: ignore[import-untyped]
 from pydantic import BaseModel
@@ -380,9 +381,14 @@ class Tool(BaseModel):
         properties = {}
         required = []
         for name, param in sig.parameters.items():
+            annotation = param.annotation
+            if isinstance(annotation, str):
+                # Postponed annotations (PEP 563) arrive as strings
+                with contextlib.suppress(NameError, TypeError):
+                    annotation = get_type_hints(func).get(name, annotation)
             p = FunctionParameter(
                 description=param_docs.get(name, {}).get("description", ""),
-                type=python_type_to_jsonschema(param.annotation),
+                type=python_type_to_jsonschema(annotation),
             )
             properties[name] = p
             if param.default == Parameter.empty:

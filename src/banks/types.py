@@ -4,15 +4,16 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import mimetypes
 import re
 from base64 import b64decode, b64encode
 from binascii import Error as BinasciiError
 from enum import Enum
 from functools import lru_cache
-from inspect import Parameter, getdoc, signature
+from inspect import Parameter, getdoc, signature, unwrap
 from pathlib import Path
-from typing import Callable, Literal, Union, cast
+from typing import Callable, Literal, Union, cast, get_type_hints
 
 import filetype  # type: ignore[import-untyped]
 from pydantic import BaseModel
@@ -379,10 +380,24 @@ class Tool(BaseModel):
         description = getdoc(func) or " ".join(func.__qualname__.split("."))
         properties = {}
         required = []
+        unwrapped = unwrap(func)
+        globalns = getattr(unwrapped, "__globals__", None)
+        if globalns is None:
+            globalns = getattr(getattr(unwrapped, "__call__", None), "__globals__", None)
         for name, param in sig.parameters.items():
+            annotation = param.annotation
+            if isinstance(annotation, str):
+                # Postponed annotations (PEP 563) arrive as strings; resolve each
+                # parameter independently so an unresolved return type cannot break it
+                def _holder() -> None:
+                    pass
+
+                _holder.__annotations__ = {name: annotation}
+                with contextlib.suppress(NameError, TypeError):
+                    annotation = get_type_hints(_holder, globalns=globalns).get(name, annotation)
             p = FunctionParameter(
                 description=param_docs.get(name, {}).get("description", ""),
-                type=python_type_to_jsonschema(param.annotation),
+                type=python_type_to_jsonschema(annotation),
             )
             properties[name] = p
             if param.default == Parameter.empty:
